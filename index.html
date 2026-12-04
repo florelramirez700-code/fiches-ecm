@@ -130,6 +130,8 @@
   body.mode-pdf summary::-webkit-details-marker{display:none;}
   body.mode-pdf .table-wrap{overflow:visible;}
   body.mode-pdf .tableau-box{background:#fff;color:#000;border:2px solid #2F4A3A;}
+  /* PDF : sans cela, html2canvas colle le mot qui suit un tiret « — » (« Situation 1 —carte ») */
+  body.mode-pdf #viewFiche{text-rendering:optimizeSpeed;}
   .pdf-attente{position:fixed;inset:0;background:var(--paper);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;font-weight:700;color:var(--teal-deep);}
   .pdf-attente small{font-weight:400;color:var(--ink-soft);}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--teal-deep);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:90;max-width:90%;text-align:center;}
@@ -159,6 +161,7 @@
     thead{display:table-header-group;}
     li,.fiche-img{break-inside:avoid;}
     .tableau-box{background:#fff;color:#000;border:2px solid #2F4A3A;}
+    .tableau-box,.sp-box{break-inside:avoid;}
     .ms-label{break-after:avoid;}
     .table-wrap{overflow:visible;}
     th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
@@ -750,6 +753,21 @@ function pointsDeCoupe(bloc, demiPage){
   }
   bloc.querySelectorAll(PDF_INSECABLES).forEach(e=>{ const r=R(e); if(r.height<demiPage) obstacles.push([y(r.top), y(r.bottom)]); });
   bloc.querySelectorAll(PDF_AVEC_PRECEDENT).forEach(e=>{ const p=e.previousElementSibling; if(p) obstacles.push([y(R(p).top), y(R(e).bottom)]); });
+  // Encadrés intérieurs (bordure ou fond : « Au tableau », situation, corrigé, petit tableau…) : gardés entiers s'ils font
+  // moins d'une demi-page ; sinon, jamais coupés dans leur bord du haut ni du bas (le bord resterait seul sur l'autre page)
+  bloc.querySelectorAll('*').forEach(e=>{   // ENCADRES_INTERIEURS
+    if(e.closest('svg')) return;
+    const s=getComputedStyle(e); if(s.display==='inline' || s.display==='none') return;
+    const trait=c=>parseFloat(s['border'+c+'Width'])>0 && s['border'+c+'Style']!=='none';
+    const bg=s.backgroundColor, fond=bg!=='transparent' && !bg.endsWith(', 0)') && bg!=='rgb(255, 255, 255)';
+    if(!(trait('Top') || trait('Bottom') || trait('Left') || fond)) return;
+    const r=R(e); if(r.height<4) return;
+    if(r.height<demiPage) obstacles.push([y(r.top), y(r.bottom)]);
+    else {
+      obstacles.push([y(r.top), y(r.top)+(parseFloat(s.borderTopWidth)||0)+(parseFloat(s.paddingTop)||0)+4]);
+      obstacles.push([y(r.bottom)-(parseFloat(s.borderBottomWidth)||0)-(parseFloat(s.paddingBottom)||0)-4, y(r.bottom)]);
+    }
+  });
   bloc.querySelectorAll('tr,p,li,div,table,img,details,ul,ol').forEach(e=>{ if(horsSvg(e)) bons.add(y(R(e).bottom)); });
   const titres=[...bloc.querySelectorAll(PDF_TITRES)].map(e=>{ const r=R(e); return [y(r.top), y(r.bottom)+34]; });
   const libre=c=>!obstacles.some(([a,b])=>a+1<c && c<b-1) && !titres.some(([a,b])=>a-2<c && c<b);
@@ -840,7 +858,7 @@ async function telechargerPDF(){
 }
 
 // Numéro de version affiché en haut de l'accueil (le changer à chaque publication, comme CACHE_NAME dans sw.js)
-const APP_VERSION = 'version 25 du 04/12/2026';
+const APP_VERSION = 'version 26 du 04/12/2026';
 document.getElementById('versionApp').textContent = APP_VERSION;
 
 renderNiveaux();
