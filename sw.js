@@ -1,5 +1,5 @@
 // Changer ce numéro à chaque mise à jour importante force le rechargement de tous les fichiers.
-const CACHE_NAME = 'ecm-v29';
+const CACHE_NAME = 'ecm-v30';
 const ASSETS = [
   './',
   './index.html',

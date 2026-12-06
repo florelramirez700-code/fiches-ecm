@@ -393,7 +393,7 @@ function renderEpreuves(){
   });
   h += `</div><div class="card"><h3>2. L'épreuve</h3>
     <label class="ep-label">Type</label><select id="epType" class="ep-select"><option value="dst" ${ch.type === 'dst' ? 'selected' : ''}>Devoir surveillé</option><option value="compo" ${ch.type === 'compo' ? 'selected' : ''}>Composition</option>${lv === '3e' ? `<option value="blanc" ${ch.type === 'blanc' ? 'selected' : ''}>Examen blanc (BEPC blanc)</option>` : ''}</select>
-    ${ch.type === 'blanc' ? '<p class="ep-note">Examen blanc : comme au BEPC, 2 h et toutes les leçons de l\'année (décoche celles qui ne sont pas encore faites). Les situations peuvent mêler plusieurs leçons, comme en composition.</p>' : ''}
+    ${ch.type === 'blanc' ? '<p class="ep-note">Examen blanc : comme au BEPC, 2 h. Coche les leçons déjà faites (boutons des trimestres ou une à une) : toute l\'année en fin d\'année, une partie en cours d\'année. Les situations peuvent mêler plusieurs leçons, comme en composition.</p>' : ''}
     <div style="${ch.type === 'compo' ? '' : 'display:none'}"><label class="ep-label">Trimestre</label><select id="epTrimestre" class="ep-select">${['1er', '2e', '3e'].map(t => `<option ${ch.trimestre === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <label class="ep-label">Durée</label><input id="epDuree" class="ep-select" value="${esc(ch.duree)}">
     <label class="ep-label">Barème de la situation (pertinence / correction / cohérence / perfectionnement)</label><select id="epBareme" class="ep-select">${[['egal', 'Habituel, points égaux : 2/2/2/2 sur 8 pts ; 1/1/1/1 par consigne sur 4 pts'], ['bepc', 'Comme au BEPC : 3/2/2/1 sur 8 pts ; 1,5/1/1/0,5 sur 4 pts'], ['c125', '2,5/2,5/2/1 sur 8 pts ; 1,25/1,25/1/0,5 sur 4 pts']].map(([v, t]) => `<option value="${v}" ${(ch.bareme || 'egal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -422,10 +422,10 @@ function renderEpreuves(){
   });
   // un bouton de trimestre coche ses leçons et règle aussi le trimestre de la composition
   el.querySelectorAll('[data-trim]').forEach(b => b.onclick = () => { const T = TRIMESTRES[lv], t = T[b.dataset.trim];
-    ch.lecons = (t === 'tout' ? tous : ch.type === 'compo' && b.dataset.trim === '2e' ? T['1er'].concat(t) : t).filter(id => B[id]); ch.trimestre = b.dataset.trim; garderChoixEpreuves(); renderEpreuves(); });
+    ch.lecons = (t === 'tout' ? tous : estCompoOuBlanc(ch.type) && b.dataset.trim === '2e' ? T['1er'].concat(t) : t).filter(id => B[id]); ch.trimestre = b.dataset.trim; garderChoixEpreuves(); renderEpreuves(); });
   el.querySelectorAll('[data-tout]').forEach(b => b.onclick = () => { ch.lecons = b.dataset.tout === '1' ? tous.filter(id => B[id]) : []; garderChoixEpreuves(); renderEpreuves(); });
   // le type, le trimestre et la durée changent l'en-tête de l'épreuve déjà tirée, sans nouveau tirage
-  el.querySelector('#epType').onchange = ev => { ch.type = ev.target.value; if(ch.type === 'blanc'){ ch.lecons = tous.filter(id => B[id]); ch.duree = '2 h'; } garderChoixEpreuves(); renderEpreuves(); };
+  el.querySelector('#epType').onchange = ev => { ch.type = ev.target.value; if(ch.type === 'blanc') ch.duree = '2 h'; /* les leçons cochées restent : un examen blanc se fait aussi en cours d'année (06/12/2026) */ garderChoixEpreuves(); renderEpreuves(); };
   el.querySelector('#epTrimestre').onchange = ev => { ch.trimestre = ev.target.value; garderChoixEpreuves(); renderEpreuves(); };
   el.querySelector('#epDuree').onchange = ev => { ch.duree = ev.target.value; garderChoixEpreuves(); renderEpreuves(); };
   el.querySelector('#epBareme').onchange = ev => { ch.bareme = ev.target.value; garderChoixEpreuves(); renderEpreuves(); };
