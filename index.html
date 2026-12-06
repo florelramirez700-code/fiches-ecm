@@ -205,6 +205,8 @@
     <input id="r-etab" type="text" placeholder="Ex : IESG-Kpalimé">
     <label>Année scolaire</label>
     <input id="r-annee" type="text" placeholder="Ex : 2025-2026">
+    <label>Région du collège (DRE)</label>
+    <select id="r-dre" style="width:100%;padding:8px;font:inherit"></select>
     <div class="modal-btns">
       <button class="btn-close" onclick="closeReglages()">Annuler</button>
       <button class="btn-save" onclick="saveReglages()">Enregistrer</button>
@@ -219,6 +221,20 @@
 <script src="epreuves-3e.js"></script>
 <script>
 const NIVEAU_LABELS = {'6e':'6ème','5e':'5ème','4e':'4ème','3e':'3ème'};
+
+/* ============ RÉGION DU COLLÈGE (réglage « Région du collège (DRE) », 06/12/2026) ============
+   Comme dans l'appli HG : 7 DRE, Grand-Lomé par défaut. Sert aux textes qui nomment la ville du collège (liste des passages approuvée par l'enseignante le 06/12/2026). */
+const DRE_LISTE = ['Grand-Lomé', 'Maritime', 'Plateaux-Est', 'Plateaux-Ouest', 'Centrale', 'Kara', 'Savanes'];
+const VILLE_DRE = { 'Grand-Lomé': 'Lomé', 'Maritime': 'Tsévié', 'Plateaux-Est': 'Atakpamé', 'Plateaux-Ouest': 'Kpalimé', 'Centrale': 'Sokodé', 'Kara': 'Kara', 'Savanes': 'Dapaong' };
+function dreDe(){ let d = ''; try{ d = localStorage.getItem('ecm_dre') || ''; }catch(e){} return DRE_LISTE.includes(d) ? d : 'Grand-Lomé'; }
+// 4e, intégration 2, situation 1 : « Dans ta commune, à Lomé » (choisi le 22/10) → la ville de la DRE
+const ORIGINAL_INT2_4E = JSON.stringify(NIVEAUX['4e'].integrations[1].situations[0]);
+function appliquerTextesRegion(){
+  const ville = VILLE_DRE[dreDe()], s = JSON.parse(ORIGINAL_INT2_4E);
+  if(ville !== 'Lomé') s.texte = s.texte.split('Dans ta commune, à Lomé,').join('Dans ta commune, à ' + ville + ',');
+  NIVEAUX['4e'].integrations[1].situations[0] = s;
+}
+appliquerTextesRegion();
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // Texte -> HTML : les blocs de lignes commençant par "|" deviennent un tableau
@@ -708,6 +724,7 @@ function openReglages(){
   document.getElementById('r-prof').value=localStorage.getItem('ecm_prof')||'';
   document.getElementById('r-etab').value=localStorage.getItem('ecm_etab')||'';
   document.getElementById('r-annee').value=localStorage.getItem('ecm_annee')||'';
+  document.getElementById('r-dre').innerHTML = DRE_LISTE.map(d=>`<option value="${d}"${d===dreDe()?' selected':''}>DRE ${d}</option>`).join('');
   document.getElementById('modalReglages').classList.add('active');
 }
 function closeReglages(){ document.getElementById('modalReglages').classList.remove('active'); }
@@ -715,6 +732,8 @@ function saveReglages(){
   localStorage.setItem('ecm_prof',document.getElementById('r-prof').value);
   localStorage.setItem('ecm_etab',document.getElementById('r-etab').value);
   localStorage.setItem('ecm_annee',document.getElementById('r-annee').value);
+  localStorage.setItem('ecm_dre',document.getElementById('r-dre').value);
+  appliquerTextesRegion();
   closeReglages();
 }
 
@@ -858,7 +877,7 @@ async function telechargerPDF(){
 }
 
 // Numéro de version affiché en haut de l'accueil (le changer à chaque publication, comme CACHE_NAME dans sw.js)
-const APP_VERSION = 'version 26 du 04/12/2026';
+const APP_VERSION = 'version 27 du 06/12/2026';
 document.getElementById('versionApp').textContent = APP_VERSION;
 
 renderNiveaux();
@@ -882,5 +901,6 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script src="epreuves.js"></script>
+<script src="tirages.js"></script>
 </body>
 </html>

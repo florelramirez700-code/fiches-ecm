@@ -1,5 +1,5 @@
 // Changer ce numéro à chaque mise à jour importante force le rechargement de tous les fichiers.
-const CACHE_NAME = 'ecm-v27';
+const CACHE_NAME = 'ecm-v29';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './epreuves-5e.js',
   './epreuves-6e.js',
   './epreuves.js',
+  './tirages.js',
   './lib/docx.umd.js',
   './lib/html2canvas.min.js',
   './lib/jspdf.umd.min.js',
